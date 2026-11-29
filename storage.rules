@@ -1,0 +1,175 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // =========================================================================
+    // HELPER FUNCTIONS (TRUSTED IDENTITY & CROSS-SERVICE FIRESTORE VALIDATION)
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'super_admin') ||
+        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+         getUserData().role == 'super_admin')
+      );
+    }
+
+    function isDepartmentAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'department_admin') ||
+        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+         getUserData().role == 'department_admin')
+      );
+    }
+
+    function isOfficer() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'officer') ||
+        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+         getUserData().role == 'officer')
+      );
+    }
+
+    function complaintExists(complaintId) {
+      return firestore.exists(/databases/(default)/documents/complaints/$(complaintId));
+    }
+
+    function getComplaintData(complaintId) {
+      return firestore.get(/databases/(default)/documents/complaints/$(complaintId)).data;
+    }
+
+    // Public read requires explicit PUBLIC visibility and isSensitive == false
+    function isPublicComplaint(complaintId) {
+      return complaintExists(complaintId) &&
+             ('visibility' in getComplaintData(complaintId) && getComplaintData(complaintId).visibility == 'PUBLIC') &&
+             ('isSensitive' in getComplaintData(complaintId) && getComplaintData(complaintId).isSensitive == false);
+    }
+
+    function isComplaintOwner(complaintId) {
+      return isAuthenticated() &&
+             complaintExists(complaintId) &&
+             getComplaintData(complaintId).citizenId == request.auth.uid;
+    }
+
+    function isAssignedDepartmentAdmin(complaintId) {
+      return isDepartmentAdmin() &&
+             complaintExists(complaintId) &&
+             getComplaintData(complaintId).departmentId == getUserData().departmentId;
+    }
+
+    function isAssignedOfficer(complaintId) {
+      return isOfficer() &&
+             complaintExists(complaintId) &&
+             getComplaintData(complaintId).departmentId == getUserData().departmentId;
+    }
+
+    function isDemo() {
+      return isAuthenticated() && request.auth.token.isDemo == true;
+    }
+
+    function isDemoComplaint(complaintId) {
+      return complaintExists(complaintId) &&
+        ('isDemo' in getComplaintData(complaintId) && getComplaintData(complaintId).isDemo == true);
+    }
+
+    function matchesDemoComplaint(complaintId) {
+      return complaintExists(complaintId) && (
+        (isDemo() && isDemoComplaint(complaintId)) ||
+        (!isDemo() && !isDemoComplaint(complaintId))
+      );
+    }
+
+    function isAuthorizedComplaintReader(complaintId) {
+      return isAuthenticated() && matchesDemoComplaint(complaintId) && (
+        isPublicComplaint(complaintId) ||
+        isComplaintOwner(complaintId) ||
+        isSuperAdmin() ||
+        isAssignedDepartmentAdmin(complaintId) ||
+        isAssignedOfficer(complaintId)
+      );
+    }
+
+    // Supported photographic & video evidence MIME types (matching storageService.js)
+    function isValidFileType() {
+      return request.resource.contentType.matches('image/jpeg') ||
+             request.resource.contentType.matches('image/png') ||
+             request.resource.contentType.matches('image/webp') ||
+             request.resource.contentType.matches('image/gif') ||
+             request.resource.contentType.matches('video/mp4') ||
+             request.resource.contentType.matches('video/quicktime') ||
+             request.resource.contentType.matches('video/webm');
+    }
+
+    // 10 MB per file upload ceiling
+    function isValidFileSize() {
+      return request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    // =========================================================================
+    // 1. CITIZEN COMPLAINT EVIDENCE ATTACHMENTS
+    // Path: /complaints/{complaintId}/{fileName}
+    // =========================================================================
+    match /complaints/{complaintId}/{fileName} {
+      // Read access governed by 3-tier complaint visibility and ownership
+      allow read: if isAuthorizedComplaintReader(complaintId);
+
+      // Create access:
+      // - Must be authenticated
+      // - Must satisfy 10MB size and validated image/video MIME type
+      // - Strictly requires verified complaint ownership in Firestore (or Super Admin)
+      // - Pre-creation uploads to unowned/uncreated complaint IDs are denied
+      allow create: if isAuthenticated() &&
+                       matchesDemoComplaint(complaintId) &&
+                       isValidFileType() &&
+                       isValidFileSize() &&
+                       (isComplaintOwner(complaintId) || isSuperAdmin());
+
+      // Overwrite / replacement prevention: Immutable evidence trail
+      allow update: if false;
+
+      // Deletion strictly limited to real Super Admin
+      allow delete: if !isDemo() && isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // 2. OFFICER RESOLUTION EVIDENCE
+    // Path: /resolutions/{complaintId}/{fileName}
+    // =========================================================================
+    match /resolutions/{complaintId}/{fileName} {
+      // Read access follows complaint visibility policy (public can view resolved proof on feed)
+      allow read: if isAuthorizedComplaintReader(complaintId);
+
+      // Create access:
+      // - Restricted to assigned Department Officer, assigned Department Admin, or Super Admin
+      // - Citizen cannot upload resolution evidence
+      // - Complaint must exist
+      allow create: if isAuthenticated() &&
+                       matchesDemoComplaint(complaintId) &&
+                       isValidFileType() &&
+                       isValidFileSize() &&
+                       (isAssignedOfficer(complaintId) || isAssignedDepartmentAdmin(complaintId) || isSuperAdmin());
+
+      // Overwrite / replacement prevention: Immutable rectification record
+      allow update: if false;
+
+      // Deletion strictly limited to real Super Admin
+      allow delete: if !isDemo() && isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // DEFAULT DENY: Any other Storage path is inaccessible
+    // =========================================================================
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

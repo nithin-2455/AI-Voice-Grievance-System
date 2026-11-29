@@ -1,0 +1,15 @@
+experiment_id,method,split,modalities,threshold,dataset_pairs,evaluated_pairs,skipped_pairs,samples,accuracy,precision,recall,f1_score,tp,tn,fp,fn,false_positive_rate,false_merge_rate
+EXP_A,Text Only,DEV,text,0.75,250,250,0,250,0.536,0.5521,0.4206,0.4775,53,81,43,73,0.3468,0.4479
+EXP_A,Text Only,TEST,text,0.75,250,250,0,250,0.464,0.4405,0.2984,0.3558,37,79,47,87,0.373,0.5595
+EXP_B,Location Only,DEV,location,0.75,250,250,0,250,0.832,0.8182,0.8571,0.8372,108,100,24,18,0.1935,0.1818
+EXP_B,Location Only,TEST,location,0.75,250,250,0,250,0.808,0.7969,0.8226,0.8095,102,100,26,22,0.2063,0.2031
+EXP_C,Image Only,DEV,image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_C,Image Only,TEST,image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_D,Text + Location,DEV,text+location,0.75,250,250,0,250,0.864,1.0,0.7302,0.844,92,124,0,34,0.0,0.0
+EXP_D,Text + Location,TEST,text+location,0.75,250,250,0,250,0.816,1.0,0.629,0.7723,78,126,0,46,0.0,0.0
+EXP_E,Text + Image,DEV,text+image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_E,Text + Image,TEST,text+image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_F,Location + Image,DEV,location+image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_F,Location + Image,TEST,location+image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_G,All Three Modalities,DEV,text+location+image,0.75,250,0,250,0,,,,,0,0,0,0,,
+EXP_G,All Three Modalities,TEST,text+location+image,0.75,250,0,250,0,,,,,0,0,0,0,,

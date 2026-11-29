@@ -1,0 +1,42 @@
+# Git and system
+.git
+.gitignore
+.dockerignore
+.DS_Store
+
+# Dependencies
+node_modules
+dist
+dist-ssr
+
+# Environment and secrets (CRITICAL: Never bake secrets into container images)
+.env
+.env.*
+*.pem
+*.key
+serviceAccountKey.json
+*serviceAccountKey*.json
+firebase-adminsdk-*.json
+*firebase-adminsdk*.json
+credentials/
+Sarvam api key.txt
+
+# Python virtual environments and caches
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.venv
+.venv2
+venv
+env
+
+# Temporary artifacts and scratch files
+scratch
+.gemini
+coverage
+*.log
+
+# Server local evidence uploads & metadata (must be mounted at runtime, never baked into images)
+server/storage/*
+!server/storage/.gitkeep

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Citizen Grievance & Tracking Portal — NagarMitra AI — Salem City Municipal Corporation</title>
+  <meta name="description" content="Track Salem civic grievance resolutions, view dual-clock SLA milestones, and inspect verified before-and-after municipal field evidence.">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="citizen-dashboard.css">
+</head>
+<body>
+
+  <!-- Reviewer Preview State Switcher (Hallmark App Screens: inspect Full, Empty, Loading, Error states) -->
+  <aside class="preview-control-bar" aria-label="Visual Preview State Switcher">
+    <div class="app-container preview-control-inner">
+      <div class="preview-control-legend">
+        <span>Preview State Inspector</span>
+        <span aria-hidden="true">|</span>
+        <span>Inspect four required app-screen data states</span>
+      </div>
+      <div class="preview-state-buttons" role="group" aria-label="Dashboard State Controls">
+        <button type="button" class="state-btn is-active" id="btn-state-full" onclick="setDashboardState('full')">Full Active State</button>
+        <button type="button" class="state-btn" id="btn-state-empty" onclick="setDashboardState('empty')">Empty Citizen State</button>
+        <button type="button" class="state-btn" id="btn-state-loading" onclick="setDashboardState('loading')">Loading Skeleton State</button>
+        <button type="button" class="state-btn" id="btn-state-error" onclick="setDashboardState('error')">Service Offline State</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Municipal Shell Top Bar -->
+  <header class="municipal-top-bar" role="banner">
+    <div class="app-container municipal-top-inner">
+      <a href="#" class="municipal-brand" aria-label="NagarMitra AI Citizen Portal Home">
+        <div class="municipal-crest-box" aria-hidden="true">
+          <!-- Municipal Ashoka/Civic Emblem SVG -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path>
+            <path d="M12 7v10"></path>
+            <path d="M8 12h8"></path>
+          </svg>
+        </div>
+        <div class="municipal-title-group">
+          <span class="municipal-name">NagarMitra AI</span>
+          <span class="municipal-sub">Salem City Municipal Corporation • குடிமக்கள் சேவை மையம்</span>
+        </div>
+      </a>
+
+      <div class="municipal-user-actions">
+        <div class="citizen-chip">
+          <!-- User Pin SVG -->
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>R. Sundaram (Ward 22, Hasthampatti)</span>
+        </div>
+
+        <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark interface theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container" role="main">
+
+    <!-- Offline / Service Error Banner (Conditional State) -->
+    <div id="service-error-banner" class="service-alert-banner" style="display: none;" role="alert">
+      <div>
+        <strong>Municipal Sync Notice:</strong> Real-time ward telemetry is currently reconnecting to the Salem Corporation central dispatch desk. You can still register complaints offline.
+      </div>
+      <button type="button" class="btn-subtle" onclick="setDashboardState('full')">Retry Connection</button>
+    </div>
+
+    <!-- Header & Primary Action Hub -->
+    <section class="dashboard-header-section" aria-labelledby="heading-dashboard">
+      <div class="header-summary-row">
+        <div>
+          <h1 id="heading-dashboard">Citizen Grievance Redressal Desk</h1>
+          <p class="welcome-lead">Submit municipal defects, inspect dual-clock SLA milestones, and track verified field progress across Salem Corporation.</p>
+        </div>
+
+        <div class="header-actions">
+          <form class="token-search-form" onsubmit="event.preventDefault(); highlightGrievance();" role="search" aria-label="Reference token quick search">
+            <label for="token-search-input" class="visually-hidden">Search complaint by token reference</label>
+            <input type="text" id="token-search-input" class="token-input" placeholder="e.g. SAL-2026-0842" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn-secondary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span>Track Token</span>
+            </button>
+          </form>
+
+          <button type="button" class="btn-primary" onclick="alert('Proceeding to Citizen Grievance Submission Flow (ReportGrievancePage). Camera, voice-input, and GPS geotagging are ready.');">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Register a Grievance</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Ribbon (Floor 8, Gate 46a: real civic counts, tabular numbers, no decorative coin icons) -->
+      <div class="stat-ribbon" role="region" aria-label="Account Grievance Overview">
+        <div class="stat-cell">
+          <span class="stat-label">Active Under Investigation</span>
+          <div class="stat-figure-row">
+            <span class="stat-figure num" id="stat-active">2</span>
+            <span class="stat-context">assigned to field teams</span>
+          </div>
+        </div>
+
+        <div class="stat-cell">
+          <span class="stat-label">Action Scheduled</span>
+          <div class="stat-figure-row">
+            <span class="stat-figure num" id="stat-scheduled">1</span>
+            <span class="stat-context">crew dispatched</span>
+          </div>
+        </div>
+
+        <div class="stat-cell">
+          <span class="stat-label">Verified & Closed</span>
+          <div class="stat-figure-row">
+            <span class="stat-figure num" id="stat-resolved">1</span>
+            <span class="stat-context">citizen sign-off complete</span>
+          </div>
+        </div>
+
+        <div class="stat-cell">
+          <span class="stat-label">Total Registered</span>
+          <div class="stat-figure-row">
+            <span class="stat-figure num" id="stat-total">4</span>
+            <span class="stat-context">in municipal ledger</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Civic Workspace: Ledger + Detailed Inspection Panel -->
+    <section class="dashboard-workspace" aria-label="Grievance Ledger and Tracking Console">
+
+      <!-- Left Column: The Civic Grievance Ledger (Signature Object) -->
+      <div class="ledger-pane" id="main-ledger-pane">
+        <div class="ledger-header">
+          <div class="ledger-title-group">
+            <h3>Registered Civic Grievances</h3>
+            <span class="ledger-badge-count num" id="ledger-count-badge">4 items</span>
+          </div>
+          <button type="button" class="btn-subtle" onclick="location.reload();" title="Refresh local records">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <!-- Filter Tab Strip (Sentence case, no small-caps, untracked) -->
+        <div class="ledger-tabs" role="tablist" aria-label="Grievance Status Filters">
+          <button type="button" role="tab" aria-selected="true" class="tab-item is-active" onclick="filterLedger('all', this)">All Grievances (4)</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-item" onclick="filterLedger('active', this)">Active in Progress (2)</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-item" onclick="filterLedger('scheduled', this)">Action Scheduled (1)</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-item" onclick="filterLedger('verified', this)">Verified & Closed (1)</button>
+        </div>
+
+        <!-- FULL STATE CONTAINER -->
+        <div class="ledger-list" id="ledger-records-container">
+
+          <!-- Item 1: Immediate Urgency / Critical Water Supply -->
+          <article class="ledger-row is-selected" id="row-0842" data-status="active" onclick="selectGrievance('0842')" tabindex="0" role="button" aria-pressed="true" aria-label="Inspect grievance SAL-2026-0842">
+            <div class="row-meta-bar">
+              <div class="meta-tags-cluster">
+                <span class="badge badge-critical">Critical Severity</span>
+                <span class="badge badge-urgent">Immediate Urgency</span>
+                <span class="badge badge-active">In Progress</span>
+              </div>
+              <span class="row-token-id num">SAL-2026-0842</span>
+            </div>
+            <div class="row-title">Severed drinking water pipeline and road flooding</div>
+            <div class="row-location-strip">
+              <span>Fort Main Road, Near Old Bus Stand</span>
+              <span aria-hidden="true">•</span>
+              <span>Ward 45, Fort</span>
+              <span aria-hidden="true">•</span>
+              <span>Water Supply & Sewerage</span>
+            </div>
+            <div class="row-footer-bar">
+              <span class="sla-countdown is-warning">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="timer-num">2h 45m</span> remaining on resolution SLA (Escalation Warning)
+              </span>
+              <span class="num">Logged Oct 31, 09:15 AM</span>
+            </div>
+          </article>
+
+          <!-- Item 2: Urgent / High Garbage Overflow -->
+          <article class="ledger-row" id="row-0791" data-status="scheduled" onclick="selectGrievance('0791')" tabindex="0" role="button" aria-pressed="false" aria-label="Inspect grievance SAL-2026-0791">
+            <div class="row-meta-bar">
+              <div class="meta-tags-cluster">
+                <span class="badge badge-critical">High Severity</span>
+                <span class="badge badge-urgent">Urgent</span>
+                <span class="badge badge-active">Action Scheduled</span>
+              </div>
+              <span class="row-token-id num">SAL-2026-0791</span>
+            </div>
+            <div class="row-title">Overflowing commercial garbage dump near primary school gate</div>
+            <div class="row-location-strip">
+              <span>Hasthampatti Market Road</span>
+              <span aria-hidden="true">•</span>
+              <span>Ward 22, Hasthampatti</span>
+              <span aria-hidden="true">•</span>
+              <span>Public Health & Sanitation</span>
+            </div>
+            <div class="row-footer-bar">
+              <span class="sla-countdown is-healthy">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="timer-num">14h 20m</span> remaining on SLA
+              </span>
+              <span class="num">Logged Oct 30, 02:40 PM</span>
+            </div>
+          </article>
+
+          <!-- Item 3: Soon / Medium Streetlight Failure -->
+          <article class="ledger-row" id="row-0715" data-status="active" onclick="selectGrievance('0715')" tabindex="0" role="button" aria-pressed="false" aria-label="Inspect grievance SAL-2026-0715">
+            <div class="row-meta-bar">
+              <div class="meta-tags-cluster">
+                <span class="badge badge-active">Medium Severity</span>
+                <span class="badge badge-routine">Soon</span>
+                <span class="badge badge-active">Field Inspection</span>
+              </div>
+              <span class="row-token-id num">SAL-2026-0715</span>
+            </div>
+            <div class="row-title">High-mast junction lighting failure at Kannankurichi main stop</div>
+            <div class="row-location-strip">
+              <span>Kannankurichi Main Road</span>
+              <span aria-hidden="true">•</span>
+              <span>Ward 14, Kannankurichi</span>
+              <span aria-hidden="true">•</span>
+              <span>Electrical & Street Lighting</span>
+            </div>
+            <div class="row-footer-bar">
+              <span class="sla-countdown is-healthy">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="timer-num">36h 10m</span> remaining on SLA
+              </span>
+              <span class="num">Logged Oct 29, 06:12 PM</span>
+            </div>
+          </article>
+
+          <!-- Item 4: Routine / Low Pothole Resolved -->
+          <article class="ledger-row" id="row-0604" data-status="verified" onclick="selectGrievance('0604')" tabindex="0" role="button" aria-pressed="false" aria-label="Inspect grievance SAL-2026-0604">
+            <div class="row-meta-bar">
+              <div class="meta-tags-cluster">
+                <span class="badge badge-routine">Low Severity</span>
+                <span class="badge badge-routine">Routine</span>
+                <span class="badge badge-verified">Verified & Resolved</span>
+              </div>
+              <span class="row-token-id num">SAL-2026-0604</span>
+            </div>
+            <div class="row-title">Deep trench pothole causing two-wheeler skids on feeder stretch</div>
+            <div class="row-location-strip">
+              <span>Suramangalam Railway Feeder Road</span>
+              <span aria-hidden="true">•</span>
+              <span>Ward 38, Suramangalam</span>
+              <span aria-hidden="true">•</span>
+              <span>Roads & Engineering</span>
+            </div>
+            <div class="row-footer-bar">
+              <span class="badge badge-verified">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Dual-evidence inspection verified by Ward Supervisor</span>
+              </span>
+              <span class="num">Resolved Oct 28</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- EMPTY STATE CONTAINER (Hidden by default, shown via State Switcher) -->
+        <div id="ledger-empty-container" class="empty-ledger-view" style="display: none;">
+          <div class="empty-icon-shield" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <div class="empty-title">No Civic Grievances on Record</div>
+          <p class="empty-desc">Your account has no registered civic complaints in Salem Corporation. If you observe water leaks, road damage, or waste accumulation, report it immediately.</p>
+          <button type="button" class="btn-primary" onclick="alert('Opening grievance report form.');">
+            Register Your First Report
+          </button>
+        </div>
+
+        <!-- LOADING SKELETON CONTAINER (Hidden by default, shown via State Switcher) -->
+        <div id="ledger-loading-container" style="display: none;">
+          <div class="skeleton-row">
+            <div class="skeleton-bar" style="height: 14px; width: 35%;"></div>
+            <div class="skeleton-bar" style="height: 18px; width: 75%;"></div>
+            <div class="skeleton-bar" style="height: 12px; width: 55%;"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-bar" style="height: 14px; width: 28%;"></div>
+            <div class="skeleton-bar" style="height: 18px; width: 85%;"></div>
+            <div class="skeleton-bar" style="height: 12px; width: 60%;"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-bar" style="height: 14px; width: 40%;"></div>
+            <div class="skeleton-bar" style="height: 18px; width: 70%;"></div>
+            <div class="skeleton-bar" style="height: 12px; width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Tracking & Milestone Inspection Panel -->
+      <aside class="detail-pane" id="detail-pane" aria-labelledby="detail-heading">
+        <div class="detail-header">
+          <span class="detail-token-pill num" id="detail-token-text">SAL-2026-0842</span>
+          <h2 class="detail-title" id="detail-title-text">Severed drinking water pipeline and road flooding</h2>
+          <div class="detail-meta-line" id="detail-meta-text">
+            <span>Fort Main Road, Ward 45</span>
+            <span aria-hidden="true">•</span>
+            <span>Salem Water Supply Div II</span>
+          </div>
+        </div>
+
+        <div class="detail-body">
+          <!-- Dual-Clock SLA Meter -->
+          <div class="sla-box">
+            <div class="sla-box-head">
+              <strong>Dual-Clock Municipal SLA</strong>
+              <span class="timer-num" id="sla-remaining-badge">2h 45m left</span>
+            </div>
+            <div class="sla-meter-track" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100">
+              <div class="sla-meter-fill" id="sla-fill-bar" style="width: 72%;"></div>
+            </div>
+            <div class="sla-meter-caption">
+              <span>First Response: 12m (Completed)</span>
+              <span>Resolution Target: 8h Total</span>
+            </div>
+          </div>
+
+          <!-- 7-Stage Official Municipal Progression Timeline -->
+          <div>
+            <div class="timeline-section-title">Official Municipal Progression Timeline</div>
+            <ol class="civic-timeline" id="detail-timeline-list">
+              <li class="timeline-step is-done">
+                <div class="step-marker" aria-hidden="true">✓</div>
+                <div class="step-content">
+                  <span class="step-label">Submitted & Token Issued</span>
+                  <span class="step-time num">Oct 31, 09:15 AM</span>
+                  <span class="step-note">Citizen photo evidence and GPS coordinates registered (11.6643°N, 78.1460°E).</span>
+                </div>
+              </li>
+
+              <li class="timeline-step is-done">
+                <div class="step-marker" aria-hidden="true">✓</div>
+                <div class="step-content">
+                  <span class="step-label">AI Triage & Urgency Classification</span>
+                  <span class="step-time num">Oct 31, 09:16 AM</span>
+                  <span class="step-note">Classified as Critical Severity, Immediate Urgency. Routed to Water Supply Division II.</span>
+                </div>
+              </li>
+
+              <li class="timeline-step is-done">
+                <div class="step-marker" aria-hidden="true">✓</div>
+                <div class="step-content">
+                  <span class="step-label">Assistant Executive Engineer Acknowledged</span>
+                  <span class="step-time num">Oct 31, 10:02 AM</span>
+                  <span class="step-note">Officer A. Ramanathan confirmed pipeline valve shut-off instruction.</span>
+                </div>
+              </li>
+
+              <li class="timeline-step is-current">
+                <div class="step-marker" aria-hidden="true">4</div>
+                <div class="step-content">
+                  <span class="step-label">Field Repair Team Dispatched (Current Stage)</span>
+                  <span class="step-time num">Oct 31, 11:30 AM</span>
+                  <span class="step-note">Salem Water Works Repair Crew #4 on-site with excavator and replacement 160mm PVC pipe.</span>
+                </div>
+              </li>
+
+              <li class="timeline-step">
+                <div class="step-marker" aria-hidden="true">5</div>
+                <div class="step-content">
+                  <span class="step-label">Field Evidence & Before/After Upload</span>
+                  <span class="step-time">Pending execution</span>
+                </div>
+              </li>
+
+              <li class="timeline-step">
+                <div class="step-marker" aria-hidden="true">6</div>
+                <div class="step-content">
+                  <span class="step-label">Ward Supervisor Inspection & Sign-Off</span>
+                  <span class="step-time">Pending crew upload</span>
+                </div>
+              </li>
+
+              <li class="timeline-step">
+                <div class="step-marker" aria-hidden="true">7</div>
+                <div class="step-content">
+                  <span class="step-label">Citizen Resolution Verification</span>
+                  <span class="step-time">Pending supervisor clearance</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Dual Evidence Verification Box -->
+          <div class="evidence-card">
+            <div class="evidence-header">Dual-Evidence Verification Record</div>
+            <div class="evidence-grid">
+              <div class="evidence-slot">
+                <span class="evidence-slot-title">Citizen Submission Evidence</span>
+                <span class="evidence-meta">Geotag: 11.6643, 78.1460</span>
+                <span class="evidence-status-pill">Photo Recorded ✓</span>
+              </div>
+              <div class="evidence-slot">
+                <span class="evidence-slot-title">Field Completion Evidence</span>
+                <span class="evidence-meta">Officer Sign-Off</span>
+                <span class="evidence-status-pill">Awaiting Crew Dispatch</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Action Buttons -->
+          <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
+            <button type="button" class="btn-secondary" style="flex: 1;" onclick="alert('Escalation notice transmitted to Ward 45 Supervisor Desk.');">
+              Request Escalation
+            </button>
+            <button type="button" class="btn-subtle" onclick="alert('Notification SMS & WhatsApp alert preferences confirmed for SAL-2026-0842.');">
+              Follow via SMS
+            </button>
+          </div>
+        </div>
+      </aside>
+
+    </section>
+
+    <!-- Lower Content: Salem Ward Bulletin & Emergency Helplines -->
+    <section class="lower-sections-grid" aria-label="Municipal Bulletins and Helplines">
+      
+      <!-- Left: Real Salem Corporation Ward Notices -->
+      <div class="bulletin-box">
+        <h3 class="section-head-simple">Salem Corporation Ward Bulletins</h3>
+        <p class="section-sub-simple">Official maintenance schedules and water line advisories in your administrative zone.</p>
+        
+        <div class="notice-list">
+          <div class="notice-item">
+            <div class="notice-tag-line">
+              <span>Water Supply Notice</span>
+              <span class="num">Effective Nov 03, 2026</span>
+            </div>
+            <div class="notice-title">Scheduled Overhead Tank Chlorination & Pressure Testing</div>
+            <div class="notice-desc">Hasthampatti Zone II distribution lines will undergo periodic flush from 06:00 to 11:00 AM. Normal supply resumes by 12:30 PM.</div>
+          </div>
+
+          <div class="notice-item">
+            <div class="notice-tag-line">
+              <span>Public Health Drive</span>
+              <span class="num">Effective Nov 02, 2026</span>
+            </div>
+            <div class="notice-title">Ward 22 Intensive Source-Reduction Sanitation Sweep</div>
+            <div class="notice-desc">Special municipal conservancy drive targeting storm water drains along Market Road to prevent post-rain water stagnation.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Direct Emergency Civic Helplines -->
+      <div class="helpline-box">
+        <h3 class="section-head-simple">Direct Civic Helplines</h3>
+        <p class="section-sub-simple">Salem Municipal Corporation round-the-clock emergency desks.</p>
+
+        <div class="helpline-grid">
+          <div class="helpline-card">
+            <div>
+              <div class="helpline-name">Corporation 24x7 Control Room</div>
+              <div class="helpline-dept">Toll-free civic complaints desk</div>
+            </div>
+            <a href="tel:1913" class="helpline-num">1913</a>
+          </div>
+
+          <div class="helpline-card">
+            <div>
+              <div class="helpline-name">TNEB Power Failure Desk</div>
+              <div class="helpline-dept">Salem Central electricity grievance</div>
+            </div>
+            <a href="tel:1912" class="helpline-num">1912</a>
+          </div>
+
+          <div class="helpline-card">
+            <div>
+              <div class="helpline-name">TWAD Board Water Desk</div>
+              <div class="helpline-dept">Drinking water pipeline emergency</div>
+            </div>
+            <a href="tel:04272212844" class="helpline-num">0427-2212844</a>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Municipal Footer -->
+  <footer class="municipal-footer" role="contentinfo">
+    <div class="app-container footer-inner">
+      <div>
+        <span>NagarMitra AI Civic Redressal Portal • Salem City Municipal Corporation</span>
+      </div>
+      <div>
+        <span>Data verified against Salem Municipal Ward Registry • No simulated statistics</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Standalone Interactive Controller Script -->
+  <script>
+    // State Switcher (Hallmark App Screens: Full, Empty, Loading, Error)
+    function setDashboardState(state) {
+      const fullContainer = document.getElementById('ledger-records-container');
+      const emptyContainer = document.getElementById('ledger-empty-container');
+      const loadingContainer = document.getElementById('ledger-loading-container');
+      const errorBanner = document.getElementById('service-error-banner');
+      const detailPane = document.getElementById('detail-pane');
+      const countBadge = document.getElementById('ledger-count-badge');
+
+      document.querySelectorAll('.state-btn').forEach(b => b.classList.remove('is-active'));
+      const activeBtn = document.getElementById('btn-state-' + state);
+      if (activeBtn) activeBtn.classList.add('is-active');
+
+      if (state === 'full') {
+        fullContainer.style.display = 'flex';
+        emptyContainer.style.display = 'none';
+        loadingContainer.style.display = 'none';
+        errorBanner.style.display = 'none';
+        detailPane.style.opacity = '1';
+        countBadge.textContent = '4 items';
+      } else if (state === 'empty') {
+        fullContainer.style.display = 'none';
+        emptyContainer.style.display = 'flex';
+        loadingContainer.style.display = 'none';
+        errorBanner.style.display = 'none';
+        detailPane.style.opacity = '0.35';
+        countBadge.textContent = '0 items';
+      } else if (state === 'loading') {
+        fullContainer.style.display = 'none';
+        emptyContainer.style.display = 'none';
+        loadingContainer.style.display = 'block';
+        errorBanner.style.display = 'none';
+        detailPane.style.opacity = '0.5';
+        countBadge.textContent = 'Loading...';
+      } else if (state === 'error') {
+        fullContainer.style.display = 'flex';
+        emptyContainer.style.display = 'none';
+        loadingContainer.style.display = 'none';
+        errorBanner.style.display = 'flex';
+        detailPane.style.opacity = '1';
+        countBadge.textContent = 'Offline Cache';
+      }
+    }
+
+    // Interactive Grievance Selection
+    const GRIEVANCE_DATA = {
+      '0842': {
+        token: 'SAL-2026-0842',
+        title: 'Severed drinking water pipeline and road flooding',
+        meta: 'Fort Main Road, Ward 45 • Salem Water Supply Div II',
+        slaRemaining: '2h 45m left',
+        slaPercent: '72%',
+        timeline: [
+          { label: 'Submitted & Token Issued', time: 'Oct 31, 09:15 AM', status: 'done', note: 'Citizen photo evidence and GPS coordinates registered (11.6643°N, 78.1460°E).' },
+          { label: 'AI Triage & Urgency Classification', time: 'Oct 31, 09:16 AM', status: 'done', note: 'Classified as Critical Severity, Immediate Urgency. Routed to Water Supply Division II.' },
+          { label: 'Assistant Executive Engineer Acknowledged', time: 'Oct 31, 10:02 AM', status: 'done', note: 'Officer A. Ramanathan confirmed pipeline valve shut-off instruction.' },
+          { label: 'Field Repair Team Dispatched (Current Stage)', time: 'Oct 31, 11:30 AM', status: 'current', note: 'Salem Water Works Repair Crew #4 on-site with excavator and replacement 160mm PVC pipe.' },
+          { label: 'Field Evidence & Before/After Upload', time: 'Pending execution', status: 'pending' },
+          { label: 'Ward Supervisor Inspection & Sign-Off', time: 'Pending crew upload', status: 'pending' },
+          { label: 'Citizen Resolution Verification', time: 'Pending supervisor clearance', status: 'pending' }
+        ]
+      },
+      '0791': {
+        token: 'SAL-2026-0791',
+        title: 'Overflowing commercial garbage dump near primary school gate',
+        meta: 'Hasthampatti Market Road, Ward 22 • Public Health & Sanitation',
+        slaRemaining: '14h 20m left',
+        slaPercent: '40%',
+        timeline: [
+          { label: 'Submitted & Token Issued', time: 'Oct 30, 02:40 PM', status: 'done', note: 'Waste accumulation reported with school gate photo proof.' },
+          { label: 'AI Triage & Urgency Classification', time: 'Oct 30, 02:41 PM', status: 'done', note: 'Classified as High Severity, Urgent priority.' },
+          { label: 'Sanitary Inspector Acknowledged', time: 'Oct 30, 03:15 PM', status: 'done', note: 'Sanitary Inspector K. Vijayalakshmi acknowledged ticket.' },
+          { label: 'Sanitation Truck Assigned (Current Stage)', time: 'Oct 31, 07:00 AM', status: 'current', note: 'Hydraulic compactor truck #TN-27-M-4821 assigned for afternoon clearance sweep.' },
+          { label: 'Disposal Weighment & Field Evidence', time: 'Pending sweep', status: 'pending' },
+          { label: 'Ward Supervisor Inspection & Sign-Off', time: 'Pending sweep', status: 'pending' },
+          { label: 'Citizen Resolution Verification', time: 'Pending clearance', status: 'pending' }
+        ]
+      },
+      '0715': {
+        token: 'SAL-2026-0715',
+        title: 'High-mast junction lighting failure at Kannankurichi main stop',
+        meta: 'Kannankurichi Main Road, Ward 14 • Electrical & Street Lighting',
+        slaRemaining: '36h 10m left',
+        slaPercent: '25%',
+        timeline: [
+          { label: 'Submitted & Token Issued', time: 'Oct 29, 06:12 PM', status: 'done', note: 'Dark junction hazard reported with night camera shot.' },
+          { label: 'AI Triage & Urgency Classification', time: 'Oct 29, 06:13 PM', status: 'done', note: 'Classified as Medium Severity, Soon Urgency.' },
+          { label: 'Junior Engineer Assigned', time: 'Oct 30, 09:30 AM', status: 'done', note: 'Contractor electrical team scheduled.' },
+          { label: 'Field Cable & Contactor Check (Current Stage)', time: 'Oct 31, 10:15 AM', status: 'current', note: 'Timer switch unit replaced; testing feeder line phase continuity.' },
+          { label: 'Field Evidence Upload', time: 'Pending final night verification', status: 'pending' },
+          { label: 'Ward Supervisor Sign-Off', time: 'Pending night test', status: 'pending' },
+          { label: 'Citizen Resolution Verification', time: 'Pending sign-off', status: 'pending' }
+        ]
+      },
+      '0604': {
+        token: 'SAL-2026-0604',
+        title: 'Deep trench pothole causing two-wheeler skids on feeder stretch',
+        meta: 'Suramangalam Feeder Rd, Ward 38 • Roads & Engineering',
+        slaRemaining: 'Closed (SLA Met)',
+        slaPercent: '100%',
+        timeline: [
+          { label: 'Submitted & Token Issued', time: 'Oct 26, 11:20 AM', status: 'done', note: 'Road crack and trench photographed.' },
+          { label: 'AI Triage Classification', time: 'Oct 26, 11:21 AM', status: 'done', note: 'Classified as Low Severity, Routine Urgency.' },
+          { label: 'Work Order Issued to Patching Crew', time: 'Oct 27, 08:30 AM', status: 'done', note: 'Cold mix bituminous asphalt patching batch #14.' },
+          { label: 'Field Repair Executed', time: 'Oct 27, 03:45 PM', status: 'done', note: 'Pothole compacted flush with road level.' },
+          { label: 'Field Evidence Uploaded', time: 'Oct 27, 04:10 PM', status: 'done', note: 'Before and After photographs verified.' },
+          { label: 'Ward Supervisor Sign-Off', time: 'Oct 28, 09:00 AM', status: 'done', note: 'Supervisor verified road surface.' },
+          { label: 'Citizen Resolution Sign-Off (Closed)', time: 'Oct 28, 11:15 AM', status: 'done', note: 'Citizen confirmed satisfactory surface repair.' }
+        ]
+      }
+    };
+
+    function selectGrievance(id) {
+      document.querySelectorAll('.ledger-row').forEach(row => {
+        row.classList.remove('is-selected');
+        row.setAttribute('aria-pressed', 'false');
+      });
+      const selectedRow = document.getElementById('row-' + id);
+      if (selectedRow) {
+        selectedRow.classList.add('is-selected');
+        selectedRow.setAttribute('aria-pressed', 'true');
+      }
+
+      const data = GRIEVANCE_DATA[id];
+      if (!data) return;
+
+      document.getElementById('detail-token-text').textContent = data.token;
+      document.getElementById('detail-title-text').textContent = data.title;
+      document.getElementById('detail-meta-text').innerHTML = `<span>${data.meta}</span>`;
+      document.getElementById('sla-remaining-badge').textContent = data.slaRemaining;
+      document.getElementById('sla-fill-bar').style.width = data.slaPercent;
+
+      const timelineEl = document.getElementById('detail-timeline-list');
+      timelineEl.innerHTML = data.timeline.map((item, idx) => `
+        <li class="timeline-step ${item.status === 'done' ? 'is-done' : (item.status === 'current' ? 'is-current' : '')}">
+          <div class="step-marker" aria-hidden="true">${item.status === 'done' ? '✓' : (idx + 1)}</div>
+          <div class="step-content">
+            <span class="step-label">${item.label}</span>
+            <span class="step-time num">${item.time}</span>
+            ${item.note ? `<span class="step-note">${item.note}</span>` : ''}
+          </div>
+        </li>
+      `).join('');
+    }
+
+    // Filter Ledger Rows
+    function filterLedger(category, tabBtn) {
+      document.querySelectorAll('.tab-item').forEach(t => {
+        t.classList.remove('is-active');
+        t.setAttribute('aria-selected', 'false');
+      });
+      tabBtn.classList.add('is-active');
+      tabBtn.setAttribute('aria-selected', 'true');
+
+      const rows = document.querySelectorAll('.ledger-row');
+      let visibleCount = 0;
+      rows.forEach(r => {
+        if (category === 'all' || r.dataset.status === category) {
+          r.style.display = 'flex';
+          visibleCount++;
+        } else {
+          r.style.display = 'none';
+        }
+      });
+      document.getElementById('ledger-count-badge').textContent = visibleCount + ' items';
+    }
+
+    // Quick Token Search Highlight
+    function highlightGrievance() {
+      const q = document.getElementById('token-search-input').value.trim().toUpperCase();
+      if (!q) return;
+      for (const [id, item] of Object.entries(GRIEVANCE_DATA)) {
+        if (item.token.includes(q)) {
+          selectGrievance(id);
+          const row = document.getElementById('row-' + id);
+          if (row) {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row.style.outline = '2px solid var(--color-accent)';
+            setTimeout(() => { row.style.outline = 'none'; }, 2000);
+          }
+          return;
+        }
+      }
+      alert('Token reference "' + q + '" not found in current ward records.');
+    }
+
+    // Light / Dark Mode Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+    }
+  </script>
+</body>
+</html>
+

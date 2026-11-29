@@ -1,0 +1,60 @@
+{
+  "baseline_configuration": {
+    "location_radius_meters": 100.0,
+    "max_location_distance_meters": 1000.0,
+    "weights": {
+      "text": 0.3,
+      "location": 0.45,
+      "image": 0.25
+    },
+    "weights_no_image": {
+      "text": 0.45,
+      "location": 0.55,
+      "image": 0.0
+    },
+    "high_confidence_threshold": 0.75,
+    "medium_confidence_threshold": 0.5
+  },
+  "dev_split_metrics": {
+    "count": 250,
+    "true_positives": 92,
+    "true_negatives": 124,
+    "false_positives": 0,
+    "false_negatives": 34,
+    "accuracy": 0.864,
+    "precision": 1.0,
+    "recall": 0.7302,
+    "f1_score": 0.844,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.2698,
+    "false_merge_rate": 0.0
+  },
+  "test_split_metrics": {
+    "count": 250,
+    "true_positives": 78,
+    "true_negatives": 126,
+    "false_positives": 0,
+    "false_negatives": 46,
+    "accuracy": 0.816,
+    "precision": 1.0,
+    "recall": 0.629,
+    "f1_score": 0.7723,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.371,
+    "false_merge_rate": 0.0
+  },
+  "overall_metrics": {
+    "count": 500,
+    "true_positives": 170,
+    "true_negatives": 250,
+    "false_positives": 0,
+    "false_negatives": 80,
+    "accuracy": 0.84,
+    "precision": 1.0,
+    "recall": 0.68,
+    "f1_score": 0.8095,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.32,
+    "false_merge_rate": 0.0
+  }
+}

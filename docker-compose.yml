@@ -1,0 +1,95 @@
+services:
+  # ============================================================================
+  # 1. Python AI/ML Microservice
+  # ============================================================================
+  ai-service:
+    build:
+      context: ./ml
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${ML_PORT:-8001}:8000"
+    environment:
+      - PORT=8000
+    networks:
+      - nagarmitra-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ============================================================================
+  # 2. Node.js + Express Backend
+  # ============================================================================
+  backend:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-5001}:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - PYTHON_ML_URL=http://ai-service:8000
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost,http://localhost:80,http://localhost:3000,http://localhost:8080}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-nagarmitra-ai-233fa}
+      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL:-}
+      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY:-}
+      - FIREBASE_SERVICE_ACCOUNT_KEY_PATH=${FIREBASE_SERVICE_ACCOUNT_KEY_PATH:-/app/credentials/serviceAccountKey.json}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - SARVAM_TRANSLATE_URL=${SARVAM_TRANSLATE_URL:-https://api.sarvam.ai/translate}
+      - EVIDENCE_STORAGE_PROVIDER=${EVIDENCE_STORAGE_PROVIDER:-local}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
+      - CLOUDINARY_FOLDER=${CLOUDINARY_FOLDER:-nagarmitra/evidence}
+    volumes:
+      - ./credentials:/app/credentials:ro
+      - ./server/storage:/app/server/storage
+    depends_on:
+      ai-service:
+        condition: service_started
+    networks:
+      - nagarmitra-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/api/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ============================================================================
+  # 3. React/Vite Frontend (Nginx SPA + Reverse Proxy)
+  # ============================================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY:-}
+        - VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN:-nagarmitra-ai-233fa.firebaseapp.com}
+        - VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID:-nagarmitra-ai-233fa}
+        - VITE_FIREBASE_STORAGE_BUCKET=${VITE_FIREBASE_STORAGE_BUCKET:-}
+        - VITE_FIREBASE_MESSAGING_SENDER_ID=${VITE_FIREBASE_MESSAGING_SENDER_ID:-}
+        - VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID:-}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - nagarmitra-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  nagarmitra-network:
+    driver: bridge

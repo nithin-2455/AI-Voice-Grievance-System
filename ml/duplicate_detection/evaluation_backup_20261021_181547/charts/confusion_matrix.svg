@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500">
+<rect width="900" height="500" fill="white"/>
+<text x="450" y="40" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#172554">Confusion Matrix — TEST Split</text>
+<text x="450" y="70" text-anchor="middle" font-family="Arial" font-size="13" fill="#475569">Synthetic complaint-pair benchmark (n = 250)</text>
+<rect x="260" y="125" width="230" height="65" fill="#e2e8f0" stroke="#ffffff"/>
+<text x="375.0" y="162" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#1e293b">Predicted duplicate</text>
+<rect x="490" y="125" width="230" height="65" fill="#e2e8f0" stroke="#ffffff"/>
+<text x="605.0" y="162" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#1e293b">Predicted non-duplicate</text>
+<rect x="30" y="190" width="230" height="100" fill="#f1f5f9" stroke="#ffffff"/>
+<text x="145.0" y="244" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#334155">Actual duplicate</text>
+<rect x="260" y="190" width="230" height="100" fill="#bbf7d0" stroke="white" stroke-width="3"/>
+<text x="375.0" y="235" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#0f172a">78</text>
+<text x="375.0" y="262" text-anchor="middle" font-family="Arial" font-size="13" fill="#334155">True positive</text>
+<rect x="490" y="190" width="230" height="100" fill="#fecaca" stroke="white" stroke-width="3"/>
+<text x="605.0" y="235" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#0f172a">46</text>
+<text x="605.0" y="262" text-anchor="middle" font-family="Arial" font-size="13" fill="#334155">False negative</text>
+<rect x="30" y="290" width="230" height="100" fill="#f1f5f9" stroke="#ffffff"/>
+<text x="145.0" y="344" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#334155">Actual non-duplicate</text>
+<rect x="260" y="290" width="230" height="100" fill="#fecaca" stroke="white" stroke-width="3"/>
+<text x="375.0" y="335" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#0f172a">0</text>
+<text x="375.0" y="362" text-anchor="middle" font-family="Arial" font-size="13" fill="#334155">False positive</text>
+<rect x="490" y="290" width="230" height="100" fill="#bbf7d0" stroke="white" stroke-width="3"/>
+<text x="605.0" y="335" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#0f172a">126</text>
+<text x="605.0" y="362" text-anchor="middle" font-family="Arial" font-size="13" fill="#334155">True negative</text>
+<text x="450" y="430" text-anchor="middle" font-family="Arial" font-size="14" fill="#334155">Accuracy: 81.60% | Precision: 100.00% | Recall: 62.90% | F1-score: 77.23%</text>
+<text x="450" y="460" text-anchor="middle" font-family="Arial" font-size="12" fill="#64748b">Results are from a synthetic test split; real-world validation is required.</text>
+</svg>

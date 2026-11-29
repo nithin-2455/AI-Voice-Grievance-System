@@ -1,0 +1,147 @@
+/* Hallmark · tokens.css · Civic Registry · v2.0.0 */
+:root {
+  /* Color Palette - OKLCH (Floor 1 & Gate 48 compliant) */
+  --color-paper: oklch(98.4% 0.005 235);
+  --color-paper-2: oklch(96.2% 0.008 235);
+  --color-paper-3: oklch(93.8% 0.012 235);
+  --color-paper-well: oklch(95.0% 0.010 235);
+  
+  --color-ink: oklch(18.5% 0.022 245);
+  --color-ink-2: oklch(34.0% 0.024 245);
+  --color-muted: oklch(50.0% 0.020 245);
+  --color-rule: oklch(88.5% 0.008 235);
+  --color-rule-subtle: oklch(92.5% 0.006 235);
+
+  /* Primary Accent - Municipal Emerald Authority */
+  --color-accent: oklch(50.5% 0.165 162);
+  --color-accent-hover: oklch(45.5% 0.170 162);
+  --color-accent-ink: oklch(99.0% 0.002 162);
+  --color-focus: oklch(50.5% 0.200 162);
+
+  /* Semantic Civic Status Signals (Restrained, WCAG AAA compliant) */
+  --color-urgent: oklch(56.0% 0.185 45);
+  --color-urgent-bg: oklch(96.2% 0.035 45);
+  --color-urgent-border: oklch(88.0% 0.065 45);
+
+  --color-critical: oklch(52.0% 0.210 28);
+  --color-critical-bg: oklch(95.8% 0.040 28);
+  --color-critical-border: oklch(86.0% 0.080 28);
+
+  --color-active: oklch(50.0% 0.160 245);
+  --color-active-bg: oklch(96.0% 0.030 245);
+  --color-active-border: oklch(88.0% 0.060 245);
+
+  --color-verified: oklch(48.0% 0.150 155);
+  --color-verified-bg: oklch(96.0% 0.030 155);
+  --color-verified-border: oklch(88.0% 0.055 155);
+
+  --color-routine: oklch(48.0% 0.030 240);
+  --color-routine-bg: oklch(95.5% 0.008 240);
+  --color-routine-border: oklch(88.0% 0.015 240);
+
+  /* Typographic Scale - App Screen 1.2 Ratio */
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+
+  --tracking-normal: 0;
+  --tracking-tight: -0.015em;
+
+  /* Spacing Scale (Gate 24a) */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  /* Layout and Structural Containers */
+  --container: 1400px;
+  --gutter: 24px;
+  --gap-columns: 24px;
+
+  /* Surfaces & Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+
+  /* Shadows (Minimal, crisp elevation) */
+  --shadow-subtle: 0 1px 2px oklch(18% 0.02 245 / 0.06);
+  --shadow-panel: 0 1px 3px oklch(18% 0.02 245 / 0.08), 0 4px 12px oklch(18% 0.02 245 / 0.03);
+
+  /* Motion & Durations (Gate 10a, 12) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-medium: 300ms;
+
+  /* Z-Index Hierarchy */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+}
+
+/* Dark Mode Tokens (Derived, WCAG AAA compliant) */
+[data-theme="dark"] {
+  --color-paper: oklch(14.5% 0.012 245);
+  --color-paper-2: oklch(18.0% 0.015 245);
+  --color-paper-3: oklch(22.0% 0.018 245);
+  --color-paper-well: oklch(16.5% 0.014 245);
+
+  --color-ink: oklch(96.0% 0.005 245);
+  --color-ink-2: oklch(82.0% 0.010 245);
+  --color-muted: oklch(64.0% 0.012 245);
+  --color-rule: oklch(26.0% 0.015 245);
+  --color-rule-subtle: oklch(21.0% 0.012 245);
+
+  --color-accent: oklch(68.0% 0.170 162);
+  --color-accent-hover: oklch(72.0% 0.175 162);
+  --color-accent-ink: oklch(12.0% 0.020 162);
+  --color-focus: oklch(70.0% 0.200 162);
+
+  --color-urgent: oklch(74.0% 0.165 48);
+  --color-urgent-bg: oklch(22.0% 0.045 48);
+  --color-urgent-border: oklch(34.0% 0.080 48);
+
+  --color-critical: oklch(70.0% 0.190 28);
+  --color-critical-bg: oklch(22.0% 0.055 28);
+  --color-critical-border: oklch(34.0% 0.095 28);
+
+  --color-active: oklch(72.0% 0.145 245);
+  --color-active-bg: oklch(21.0% 0.040 245);
+  --color-active-border: oklch(32.0% 0.070 245);
+
+  --color-verified: oklch(70.0% 0.145 155);
+  --color-verified-bg: oklch(21.0% 0.040 155);
+  --color-verified-border: oklch(32.0% 0.065 155);
+
+  --color-routine: oklch(70.0% 0.025 240);
+  --color-routine-bg: oklch(20.0% 0.012 240);
+  --color-routine-border: oklch(28.0% 0.020 240);
+
+  --shadow-subtle: 0 1px 2px oklch(0% 0 0 / 0.35);
+  --shadow-panel: 0 1px 3px oklch(0% 0 0 / 0.45), 0 4px 12px oklch(0% 0 0 / 0.25);
+}
+

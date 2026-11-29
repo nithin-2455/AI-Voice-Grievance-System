@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDemo() {
+      return isAuthenticated() && request.auth.token.isDemo == true;
+    }
+
+    function isDemoDoc(data) {
+      return 'isDemo' in data && data.isDemo == true;
+    }
+
+    function isProductionDoc(data) {
+      return !('isDemo' in data) || data.isDemo != true;
+    }
+
+    function matchesDemoScope(data) {
+      return (isDemo() && isDemoDoc(data)) ||
+             (!isDemo() && isProductionDoc(data));
+    }
+
+    function canReadDemoScope(data) {
+      return isDemo() ? isDemoDoc(data) : true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'super_admin') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'super_admin')
+      );
+    }
+
+    function isDepartmentAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'department_admin') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'department_admin')
+      );
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || isDepartmentAdmin();
+    }
+
+    function isOfficer() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'officer') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'officer')
+      );
+    }
+
+    function userDepartment() {
+      return request.auth.token.departmentId != null
+        ? request.auth.token.departmentId
+        : (request.auth.token.department != null
+            ? request.auth.token.department
+            : (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 'departmentId' in getUserData() ? getUserData().departmentId : null));
+    }
+
+    function isUserDepartment(deptId) {
+      return deptId != null && userDepartment() == deptId;
+    }
+
+    // =========================================================================
+    // USERS COLLECTION RULES
+    // =========================================================================
+    match /users/{userId} {
+      allow read: if !isDemo() && (isOwner(userId) || isAdmin());
+
+      // Users can ONLY create their own profile as 'citizen'
+      allow create: if !isDemo()
+                    && isOwner(userId)
+                    && request.resource.data.role == 'citizen'
+                    && request.resource.data.accountStatus == 'active'
+                    && request.resource.data.uid == userId
+                    && request.resource.data.email == request.auth.token.email;
+
+      // Users CANNOT change their own role, departmentId, or accountStatus
+      allow update: if !isDemo() && ((
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'departmentId', 'accountStatus', 'uid', 'email'])
+      ) || isSuperAdmin());
+
+      allow delete: if !isDemo() && isSuperAdmin();
+    }
+
+    // =========================================================================
+    // MASTER DATA & CONFIGURATION COLLECTIONS
+    // =========================================================================
+    match /departments/{departmentId} {
+      allow read: if isAuthenticated();
+      allow write: if !isDemo() && isSuperAdmin();
+    }
+
+    match /districts/{districtId} {
+      allow read: if isAuthenticated();
+      allow write: if !isDemo() && isSuperAdmin();
+    }
+
+    match /villages/{villageId} {
+      allow read: if isAuthenticated();
+      allow write: if !isDemo() && isSuperAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if !isDemo() && isSuperAdmin();
+    }
+
+    match /system_config/{configId} {
+      allow read: if isAuthenticated();
+      allow write: if !isDemo() && isSuperAdmin();
+    }
+
+    // =========================================================================
+    // COMPLAINTS / GRIEVANCES COLLECTION RULES (3-TIER VISIBILITY)
+    // =========================================================================
+    match /complaints/{complaintId} {
+      // Visibility-based & Demo-isolated Read Access:
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data) && (
+        (('visibility' in resource.data && resource.data.visibility == 'PUBLIC') &&
+         ('isSensitive' in resource.data && resource.data.isSensitive == false)) ||
+        resource.data.citizenId == request.auth.uid ||
+        isSuperAdmin() ||
+        (isDepartmentAdmin() && isUserDepartment(resource.data.departmentId)) ||
+        (isOfficer() && isUserDepartment(resource.data.departmentId))
+      );
+
+      // Citizen creation rules (demo users must stamp isDemo == true; real users cannot):
+      allow create: if isAuthenticated()
+                    && matchesDemoScope(request.resource.data)
+                    && request.resource.data.citizenId == request.auth.uid
+                    && request.resource.data.status == 'SUBMITTED'
+                    && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == null)
+                    && (!('verifiedResolvedAt' in request.resource.data) || request.resource.data.verifiedResolvedAt == null)
+                    && (!('assignedOfficerId' in request.resource.data) || request.resource.data.assignedOfficerId == null);
+
+      // Updates and verification gates (strictly demo-isolated):
+      allow update: if isAuthenticated()
+                    && matchesDemoScope(resource.data)
+                    && matchesDemoScope(request.resource.data) && (
+        isSuperAdmin() ||
+        (isDepartmentAdmin() && isUserDepartment(resource.data.departmentId)) ||
+        (isOfficer() && isUserDepartment(resource.data.departmentId)) ||
+        (isOwner(resource.data.citizenId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['citizenId', 'departmentId', 'departmentCode', 'responseSlaHours', 'resolutionSlaHours', 'responseSlaDue', 'resolutionSlaDue', 'priorityScore', 'priorityLevel', 'isDemo']))
+      );
+
+      allow delete: if !isDemo() && isSuperAdmin();
+
+      // Deterministic 1-Citizen-1-Vote Support Subcollection
+      match /supports/{supportId} {
+        allow read: if isAuthenticated() && canReadDemoScope(get(/databases/$(database)/documents/complaints/$(complaintId)).data);
+        allow write: if isAuthenticated() && request.auth.uid == supportId && matchesDemoScope(get(/databases/$(database)/documents/complaints/$(complaintId)).data);
+      }
+
+      // Deterministic 1-Citizen-1-Vote Follow-up Subcollection
+      match /followups/{followupId} {
+        allow read: if isAuthenticated() && canReadDemoScope(get(/databases/$(database)/documents/complaints/$(complaintId)).data);
+        allow write: if isAuthenticated() && request.auth.uid == followupId && matchesDemoScope(get(/databases/$(database)/documents/complaints/$(complaintId)).data);
+      }
+    }
+
+    // =========================================================================
+    // SLA EXTENSIONS
+    // =========================================================================
+    match /sla_extensions/{extensionId} {
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data);
+      allow create: if (isOfficer() || isAdmin()) && matchesDemoScope(request.resource.data);
+      allow update: if matchesDemoScope(resource.data) && matchesDemoScope(request.resource.data) && (
+        isSuperAdmin() || (
+          isDepartmentAdmin() &&
+          isUserDepartment(resource.data.departmentId) &&
+          resource.data.requiresSuperAdmin != true
+        )
+      );
+    }
+
+    // =========================================================================
+    // RESOLUTIONS & AUDIT LOGS
+    // =========================================================================
+    match /resolutions/{resolutionId} {
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data);
+      allow create: if isAuthenticated() && matchesDemoScope(request.resource.data);
+      allow update: if isAdmin() && matchesDemoScope(resource.data) && matchesDemoScope(request.resource.data);
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data);
+      allow create: if isAuthenticated() && matchesDemoScope(request.resource.data);
+      allow update, delete: if false; // Immutable audit trail
+    }
+
+    // =========================================================================
+    // NOTIFICATIONS COLLECTION RULES
+    // =========================================================================
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data) && (
+        resource.data.recipientUid == request.auth.uid ||
+        isSuperAdmin() ||
+        (isDepartmentAdmin() && isUserDepartment(resource.data.departmentId)) ||
+        (isOfficer() && isUserDepartment(resource.data.departmentId))
+      );
+
+      allow create: if isAuthenticated() && matchesDemoScope(request.resource.data) && (
+        isSuperAdmin() ||
+        isAdmin() ||
+        isOfficer() ||
+        (request.resource.data.recipientUid == request.auth.uid) ||
+        (('departmentId' in request.resource.data) &&
+         request.resource.data.type in ['ASSIGNED', 'SUBMITTED', 'STATUS_UPDATE', 'FEEDBACK_SUBMITTED', 'COMMUNITY_UPVOTE', 'FOLLOW_UP', 'SLA_BREACH', 'ESCALATION'])
+      );
+
+      allow update: if isAuthenticated() && matchesDemoScope(resource.data) && matchesDemoScope(request.resource.data) && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) && (
+          resource.data.recipientUid == request.auth.uid ||
+          isSuperAdmin() ||
+          (isDepartmentAdmin() && isUserDepartment(resource.data.departmentId)) ||
+          (isOfficer() && isUserDepartment(resource.data.departmentId))
+        )
+      );
+
+      allow delete: if !isDemo() && isSuperAdmin();
+    }
+
+    // =========================================================================
+    // CITIZEN FEEDBACK & OFFICER PERFORMANCE COLLECTION RULES
+    // =========================================================================
+    match /complaint_feedback/{feedbackId} {
+      // Read access:
+      // - The submitting citizen may read their own feedback
+      // - Super Admin can read all feedback municipality-wide
+      // - Department Admin can read feedback for their own department
+      // - Officers and other citizens are strictly DENIED read access (prevent retaliation/harassment)
+      allow read: if isAuthenticated() && canReadDemoScope(resource.data) && (
+        resource.data.citizenId == request.auth.uid ||
+        isSuperAdmin() ||
+        (isDepartmentAdmin() && isUserDepartment(resource.data.departmentId))
+      );
+
+      // Create access:
+      allow create: if isAuthenticated()
+                    && matchesDemoScope(request.resource.data)
+                    && request.resource.data.citizenId == request.auth.uid
+                    && feedbackId == 'FEEDBACK_' + request.resource.data.complaintId
+                    && exists(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId))
+                    && matchesDemoScope(get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId)).data)
+                    && get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId)).data.citizenId == request.auth.uid
+                    && get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId)).data.status == 'CLOSED';
+
+      // Feedback is strictly immutable and cannot be updated or deleted by anyone
+      allow update, delete: if false;
+    }
+  }
+}

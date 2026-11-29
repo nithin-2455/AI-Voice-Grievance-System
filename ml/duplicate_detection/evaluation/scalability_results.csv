@@ -1,0 +1,6 @@
+workload_size,repetitions,average_candidates_evaluated,candidate_reduction_rate_pct,retrieval_mean_ms,retrieval_median_ms,decision_mean_ms,decision_median_ms,total_mean_ms,total_median_ms
+1000,5,2,99.8,0.116,0.091,3.603,3.663,3.721,3.745
+5000,5,7,99.86,0.567,0.465,13.133,12.262,13.701,12.688
+10000,5,24,99.76,0.914,0.877,38.681,37.807,39.597,38.665
+50000,5,96,99.81,4.566,4.565,154.989,154.088,159.557,158.709
+100000,5,235,99.77,15.784,11.994,385.895,379.824,401.682,401.235

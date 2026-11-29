@@ -1,0 +1,380 @@
+{
+  "req1_classification": {
+    "test_samples": 791,
+    "model_type": "SGDClassifier",
+    "loss_function": "log_loss",
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "log_loss": 0.05,
+    "multiclass_brier_score": 0.0028,
+    "per_class_brier": {
+      "drainage": 0.0004,
+      "garbage": 0.0004,
+      "infrastructure": 0.0004,
+      "other": 0.0004,
+      "roads": 0.0004,
+      "streetlights": 0.0004,
+      "water": 0.0003
+    },
+    "borderline_cases": [
+      {
+        "input": "Streetlight failure along highway",
+        "predicted_category": "streetlights",
+        "confidence": 0.416,
+        "isLowConfidence": false,
+        "top_3_classes": [
+          [
+            "streetlights",
+            0.416
+          ],
+          [
+            "garbage",
+            0.1386
+          ],
+          [
+            "infrastructure",
+            0.0914
+          ]
+        ]
+      },
+      {
+        "input": "Light pole not glowing at corner",
+        "predicted_category": "streetlights",
+        "confidence": 0.3556,
+        "isLowConfidence": true,
+        "top_3_classes": [
+          [
+            "streetlights",
+            0.3556
+          ],
+          [
+            "garbage",
+            0.1682
+          ],
+          [
+            "other",
+            0.1108
+          ]
+        ]
+      },
+      {
+        "input": "flickering bulb on street post",
+        "predicted_category": "streetlights",
+        "confidence": 0.4759,
+        "isLowConfidence": false,
+        "top_3_classes": [
+          [
+            "streetlights",
+            0.4759
+          ],
+          [
+            "other",
+            0.1196
+          ],
+          [
+            "water",
+            0.0868
+          ]
+        ]
+      },
+      {
+        "input": "small wire loose on post",
+        "predicted_category": "streetlights",
+        "confidence": 0.3501,
+        "isLowConfidence": true,
+        "top_3_classes": [
+          [
+            "streetlights",
+            0.3501
+          ],
+          [
+            "infrastructure",
+            0.1628
+          ],
+          [
+            "roads",
+            0.1159
+          ]
+        ]
+      },
+      {
+        "input": "lamp post dark",
+        "predicted_category": "streetlights",
+        "confidence": 0.5556,
+        "isLowConfidence": false,
+        "top_3_classes": [
+          [
+            "streetlights",
+            0.5556
+          ],
+          [
+            "garbage",
+            0.0851
+          ],
+          [
+            "water",
+            0.0733
+          ]
+        ]
+      },
+      {
+        "input": "pothole near road crossing",
+        "predicted_category": "roads",
+        "confidence": 0.5762,
+        "isLowConfidence": false,
+        "top_3_classes": [
+          [
+            "roads",
+            0.5762
+          ],
+          [
+            "streetlights",
+            0.1774
+          ],
+          [
+            "garbage",
+            0.0773
+          ]
+        ]
+      },
+      {
+        "input": "water drops dripping from pipe joint",
+        "predicted_category": "water",
+        "confidence": 0.6997,
+        "isLowConfidence": false,
+        "top_3_classes": [
+          [
+            "water",
+            0.6997
+          ],
+          [
+            "drainage",
+            0.0953
+          ],
+          [
+            "garbage",
+            0.0645
+          ]
+        ]
+      }
+    ]
+  },
+  "req2_severity": {
+    "test_samples": 625,
+    "test_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "confusion_matrix": [
+      [
+        153,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        164,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        154,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        154
+      ]
+    ],
+    "per_class_metrics": {
+      "CRITICAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 153
+      },
+      "HIGH": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 164
+      },
+      "MEDIUM": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 154
+      },
+      "LOW": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 154
+      }
+    },
+    "electrical_wire_investigation": {
+      "predicted_severity": "CRITICAL",
+      "confidence": 0.3381,
+      "requires_human_review": true,
+      "recommended_action": "URGENT MANUAL REVIEW: IMMEDIATE EMERGENCY RESPONSE & ESCALATION (Low Model Confidence: 33%)",
+      "probabilities": {
+        "CRITICAL": 0.33811340483936575,
+        "HIGH": 0.19218297231680245,
+        "LOW": 0.3101898106167273,
+        "MEDIUM": 0.15951381222710448
+      },
+      "tree_vote_distribution": {
+        "CRITICAL": 33,
+        "HIGH": 13,
+        "LOW": 35,
+        "MEDIUM": 19
+      },
+      "investigation_finding": "With submission-time support_count=0 and master_issue_count=1, trees heavily weight text urgency tokens (sparking, dangerous, wire) vs baseline operational features, resulting in CRITICAL winning plurality (33.8% vs 31.0% LOW), but with lower margin."
+    }
+  },
+  "req3_sla": {
+    "test_samples": 630,
+    "features_used": [
+      "created_hour",
+      "created_day_of_week",
+      "created_month",
+      "is_weekend",
+      "is_working_hours",
+      "response_sla_hours",
+      "prob_low",
+      "prob_medium",
+      "prob_high",
+      "prob_critical",
+      "master_issue_count_at_submission",
+      "support_count_at_submission",
+      "hotspot_score_at_submission",
+      "density_score_at_submission",
+      "is_hotspot_area",
+      "latitude",
+      "longitude",
+      "word_count",
+      "urgency_kw_count",
+      "category_id",
+      "department_id",
+      "predicted_severity",
+      "description"
+    ],
+    "forbidden_leakage_detected": [],
+    "test_accuracy": 0.8635,
+    "test_f1": 0.9089,
+    "test_roc_auc": 0.9205,
+    "brier_score": 0.0986,
+    "training_breach_base_rate": 0.7486,
+    "calibrator_intercept": -1.3194,
+    "calibrator_slope": 4.6382,
+    "low_risk_breach_prob": 0.4045
+  },
+  "req4_duplicate": {
+    "exact_pair_fused": 1.0,
+    "missing_image_fused": 1.0,
+    "unrelated_image_fused": 0.915,
+    "diff_dept_fused": 0.0,
+    "distant_complaint_fused": 0.35
+  },
+  "req5_hotspot": {
+    "sparse_message": "Insufficient spatial density to form geographic clusters (2 valid complaint(s) < min_samples threshold of 3).",
+    "sparse_clusters": 0,
+    "invalid_coords_valid_extracted": 3,
+    "isolated_noise_count": 3
+  },
+  "req6_anomaly": {
+    "normal_result": {
+      "is_anomaly": false,
+      "anomaly_score": 0.343,
+      "anomaly_level": "LOW",
+      "anomaly_type": "NORMAL_PATTERN",
+      "contributing_indicators": [
+        "Minor multivariate deviation across combined temporal & spatial features"
+      ],
+      "threshold_low_medium": 0.5,
+      "threshold_medium_high": 0.75,
+      "model_version": "6.0.0-iforest",
+      "timestamp": "2026-10-30T23:57:20.296979"
+    },
+    "emergency_surge_result": {
+      "is_anomaly": true,
+      "anomaly_score": 0.5969,
+      "anomaly_level": "MEDIUM",
+      "anomaly_type": "MULTIVARIATE_ANOMALY",
+      "contributing_indicators": [
+        "Complaint volume is 6.5x historical normal (observed 45 vs baseline 6.9)",
+        "High critical severity concentration (65% of intake marked critical)"
+      ],
+      "threshold_low_medium": 0.5,
+      "threshold_medium_high": 0.75,
+      "model_version": "6.0.0-iforest",
+      "timestamp": "2026-10-30T23:57:20.313976"
+    },
+    "spam_attack_result": {
+      "is_anomaly": true,
+      "anomaly_score": 0.5794,
+      "anomaly_level": "MEDIUM",
+      "anomaly_type": "MULTIVARIATE_ANOMALY",
+      "contributing_indicators": [
+        "Complaint volume is 13.0x historical normal (observed 90 vs baseline 6.9)",
+        "High duplicate ratio (98% of reports linked to same master issue)",
+        "Elevated spatial density (Component 3 hotspot score 95.0/100)"
+      ],
+      "threshold_low_medium": 0.5,
+      "threshold_medium_high": 0.75,
+      "model_version": "6.0.0-iforest",
+      "timestamp": "2026-10-30T23:57:20.329978"
+    }
+  },
+  "req7_reproducibility": {
+    "ml\\complaint_classifier\\artifacts\\svm_classifier.joblib": {
+      "exists": true,
+      "size_bytes": 167709,
+      "sha256": "bfeeb9a689f17f6a335a692d6484220c23653641f687f073def06d6b7e160ea7"
+    },
+    "ml\\complaint_classifier\\artifacts\\tfidf_vectorizer.joblib": {
+      "exists": true,
+      "size_bytes": 121904,
+      "sha256": "9c130b569af06425d022481a53b542d1345feaa2ca4a2dd7332cfb51ec19d5b5"
+    },
+    "ml\\severity_prediction\\artifacts\\random_forest.joblib": {
+      "exists": true,
+      "size_bytes": 433897,
+      "sha256": "347610efacb9ec1f0c87380c609e864ad8761dcca7f8c05ec6e64e44661b3f0b"
+    },
+    "ml\\severity_prediction\\artifacts\\feature_preprocessor.joblib": {
+      "exists": true,
+      "size_bytes": 23636,
+      "sha256": "e1734b95265585a0aa4a3d349bd2672f5ff8e7bc3aeb9398c33e2366308c847a"
+    },
+    "ml\\sla_prediction\\artifacts\\random_forest.joblib": {
+      "exists": true,
+      "size_bytes": 6432873,
+      "sha256": "a36380309bea09871c98c2160acae8592bdddab89acc2cc50e8ba24c911cb30e"
+    },
+    "ml\\sla_prediction\\artifacts\\feature_preprocessor.joblib": {
+      "exists": true,
+      "size_bytes": 6495,
+      "sha256": "90f7f7f01789226e3c33a02986856fd27db9e19c9b38e6213fd0e609968d5e36"
+    },
+    "ml\\sla_prediction\\artifacts\\calibrator.joblib": {
+      "exists": true,
+      "size_bytes": 863,
+      "sha256": "95e7dc7fcdfe04c27c9d2d7d67cb52dda668d2329144a9487cfbfd2868dc27bc"
+    },
+    "ml\\anomaly_detection\\artifacts\\isolation_forest.joblib": {
+      "exists": true,
+      "size_bytes": 2976937,
+      "sha256": "d4638d170b57bd01de791acb5d833bfe25981e9f507cd0c2635b8d09965eeb93"
+    },
+    "ml\\anomaly_detection\\artifacts\\feature_preprocessor.joblib": {
+      "exists": true,
+      "size_bytes": 2673,
+      "sha256": "e21ce1b406864dcd105c9b11176f3c66a79e1ba41c54a6b21a1dcb241578be27"
+    }
+  }
+}

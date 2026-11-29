@@ -1,0 +1,18 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 200,
+  "max_depth": 12,
+  "min_samples_split": 5,
+  "class_weight": "balanced",
+  "train_samples": 2940,
+  "val_samples": 630,
+  "val_accuracy": 0.8286,
+  "val_precision": 0.8787,
+  "val_recall": 0.9039,
+  "val_f1": 0.8911,
+  "val_roc_auc": 0.8903,
+  "val_brier": 0.1111,
+  "threshold_low_medium": 0.35,
+  "threshold_medium_high": 0.65,
+  "model_version": "5.0.0-rf-calibrated"
+}
