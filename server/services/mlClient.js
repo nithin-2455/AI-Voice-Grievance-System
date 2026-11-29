@@ -48,10 +48,11 @@ async function callML(endpoint, options = {}) {
 
     if (!response.ok) {
       let errorBody = {};
+      const rawText = await response.text();
       try {
-        errorBody = await response.json();
+        errorBody = rawText ? JSON.parse(rawText) : {};
       } catch {
-        errorBody = { raw: await response.text() };
+        errorBody = { raw: rawText };
       }
       throw new MLServiceError(
         errorBody.error || `Python ML service returned HTTP ${response.status}`,

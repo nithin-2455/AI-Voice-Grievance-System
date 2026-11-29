@@ -9,6 +9,8 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { aiClassificationService } from '../src/services/ai/aiClassificationService.js';
+import { mlClient, MLServiceError } from '../server/services/mlClient.js';
+import { config as serverConfig } from '../server/config/config.js';
 
 describe('Phase 1: AI Health Check & Firestore Visibility Logic', () => {
   describe('1. aiClassificationService.checkHealth()', () => {
@@ -186,6 +188,72 @@ describe('Phase 1: AI Health Check & Firestore Visibility Logic', () => {
     test('SENSITIVE complaint is blocked for general citizens and wrong department officer', () => {
       assert.equal(evaluateFirestoreReadRule(sensitiveComplaint, generalCitizen), false);
       assert.equal(evaluateFirestoreReadRule(sensitiveComplaint, waterOfficer), false);
+    });
+  });
+
+  describe('3. Backend mlClient.checkHealth() Single-Read Response Handling', () => {
+    test('returns healthy status when Python ML /health returns 200 JSON', async () => {
+      const mockMl = http.createServer((req, res) => {
+        if (req.url === '/health') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'healthy', ready: true, version: '6.0.0' }));
+        } else {
+          res.writeHead(404);
+          res.end();
+        }
+      });
+      await new Promise((resolve) => mockMl.listen(0, '127.0.0.1', resolve));
+      const origBaseUrl = serverConfig.mlService.baseUrl;
+      try {
+        serverConfig.mlService.baseUrl = `http://127.0.0.1:${mockMl.address().port}`;
+        const result = await mlClient.checkHealth();
+        assert.equal(result.status, 'healthy');
+        assert.equal(result.ready, true);
+      } finally {
+        serverConfig.mlService.baseUrl = origBaseUrl;
+        mockMl.closeAllConnections?.();
+        await new Promise((resolve) => mockMl.close(resolve));
+      }
+    });
+
+    test('handles non-JSON 502 HTML error from upstream without throwing Body has already been read', async () => {
+      const mockMl = http.createServer((req, res) => {
+        res.writeHead(502, { 'Content-Type': 'text/html' });
+        res.end('<html><body>502 Bad Gateway</body></html>');
+      });
+      await new Promise((resolve) => mockMl.listen(0, '127.0.0.1', resolve));
+      const origBaseUrl = serverConfig.mlService.baseUrl;
+      try {
+        serverConfig.mlService.baseUrl = `http://127.0.0.1:${mockMl.address().port}`;
+        await assert.rejects(
+          () => mlClient.checkHealth(),
+          (err) => {
+            assert.ok(err instanceof MLServiceError);
+            assert.equal(err.statusCode, 502);
+            assert.equal(err.message.includes('Body has already been read'), false);
+            assert.match(err.message, /Python ML service returned HTTP 502/);
+            assert.match(err.details.raw, /502 Bad Gateway/);
+            return true;
+          }
+        );
+      } finally {
+        serverConfig.mlService.baseUrl = origBaseUrl;
+        mockMl.closeAllConnections?.();
+        await new Promise((resolve) => mockMl.close(resolve));
+      }
+    });
+
+    test('handles connection refused cleanly with 503 MLServiceError', async () => {
+      const origBaseUrl = serverConfig.mlService.baseUrl;
+      try {
+        serverConfig.mlService.baseUrl = 'http://127.0.0.1:59998';
+        await assert.rejects(
+          () => mlClient.checkHealth(),
+          (err) => err instanceof MLServiceError && err.statusCode === 503
+        );
+      } finally {
+        serverConfig.mlService.baseUrl = origBaseUrl;
+      }
     });
   });
 });
