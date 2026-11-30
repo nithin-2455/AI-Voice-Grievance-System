@@ -1,6 +1,3 @@
-# sona-final-year-mini-it-aids-d-nithin-m-149
-StartupFair hackathon: Solo Participant 56 (Final year mini project (IT / AIDS Dept))
-
 # NagarMitra AI (नगर मित्र)
 ### Intelligent Public Grievance and Municipal Issue Management Platform
 
