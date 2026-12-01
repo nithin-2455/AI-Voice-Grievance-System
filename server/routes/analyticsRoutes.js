@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import { db } from '../services/firebaseAdmin.js';
 import { authenticateToken } from '../middleware/authMiddleware.js';
-import { inMemoryComplaints } from './complaintRoutes.js';
+import { inMemoryComplaints, matchesDepartment } from './complaintRoutes.js';
 
 const router = Router();
 

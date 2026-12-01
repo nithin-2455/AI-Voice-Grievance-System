@@ -30,6 +30,7 @@ import test, { describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { app } from '../server/index.js';
+import { inMemoryComplaints } from '../server/routes/complaintRoutes.js';
 import { analyticsService } from '../src/services/analytics/analyticsService.js';
 import { anomalyDetectionService } from '../src/services/ai/anomalyDetectionService.js';
 import { COMPLAINT_STATUS } from '../src/models/schema.js';
@@ -126,6 +127,81 @@ describe('Phase 6: Admin Analytics, Municipal Insights & Dashboard Integration',
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.equal(data.success, true);
+    });
+
+    test('filters non-empty complaints across departmentId=all and specific departments without ReferenceError', async () => {
+      const nowIso = new Date().toISOString();
+      const seedIds = ['ANALYTICS-REG-ROADS-1', 'ANALYTICS-REG-WATER-1'];
+      inMemoryComplaints.set(seedIds[0], {
+        id: seedIds[0],
+        department: 'roads',
+        departmentId: 'roads',
+        district: 'Salem',
+        status: 'SUBMITTED',
+        priority: 'HIGH',
+        isDemo: false,
+        createdAt: nowIso,
+      });
+      inMemoryComplaints.set(seedIds[1], {
+        id: seedIds[1],
+        department: 'water',
+        departmentId: 'water',
+        district: 'Salem',
+        status: 'IN_PROGRESS',
+        priority: 'MEDIUM',
+        isDemo: false,
+        createdAt: nowIso,
+      });
+
+      try {
+        // 1. Default GET /api/analytics (Super Admin)
+        const defaultRes = await fetch(`${baseUrl}/api/analytics`, {
+          headers: { Authorization: 'Bearer test-token-super_admin-adm303' },
+        });
+        assert.equal(defaultRes.status, 200);
+        const defaultData = await defaultRes.json();
+        assert.equal(defaultData.success, true);
+        assert.ok(defaultData.data.kpiSummary.totalComplaints >= 2);
+
+        // 2. Explicit departmentId=all (Super Admin)
+        const allRes = await fetch(`${baseUrl}/api/analytics?departmentId=all`, {
+          headers: { Authorization: 'Bearer test-token-super_admin-adm303' },
+        });
+        assert.equal(allRes.status, 200);
+        const allData = await allRes.json();
+        assert.equal(allData.success, true);
+        assert.ok(allData.data.kpiSummary.totalComplaints >= 2);
+        const roadsRowAll = allData.data.departmentAnalytics.find((d) => d.departmentId === 'roads');
+        const waterRowAll = allData.data.departmentAnalytics.find((d) => d.departmentId === 'water');
+        assert.ok(roadsRowAll && roadsRowAll.total >= 1);
+        assert.ok(waterRowAll && waterRowAll.total >= 1);
+
+        // 3. Specific department filter as Super Admin
+        const superRoadsRes = await fetch(`${baseUrl}/api/analytics?departmentId=roads`, {
+          headers: { Authorization: 'Bearer test-token-super_admin-adm303' },
+        });
+        assert.equal(superRoadsRes.status, 200);
+        const superRoadsData = await superRoadsRes.json();
+        assert.equal(superRoadsData.success, true);
+        assert.equal(superRoadsData.data.departmentAnalytics.length, 1);
+        assert.equal(superRoadsData.data.departmentAnalytics[0].departmentId, 'roads');
+        assert.ok(superRoadsData.data.departmentAnalytics[0].total >= 1);
+
+        // 4. Department-scoped access as Department Admin (roads)
+        const deptAdminRes = await fetch(`${baseUrl}/api/analytics?departmentId=roads`, {
+          headers: { Authorization: 'Bearer test-token-department_admin-dept404-roads' },
+        });
+        assert.equal(deptAdminRes.status, 200);
+        const deptAdminData = await deptAdminRes.json();
+        assert.equal(deptAdminData.success, true);
+        assert.equal(deptAdminData.data.departmentAnalytics.length, 1);
+        assert.equal(deptAdminData.data.departmentAnalytics[0].departmentId, 'roads');
+        assert.ok(deptAdminData.data.departmentAnalytics[0].total >= 1);
+      } finally {
+        for (const id of seedIds) {
+          inMemoryComplaints.delete(id);
+        }
+      }
     });
   });
 
