@@ -710,7 +710,7 @@ export const authService = {
   async logout() {
     const activeSession = this.getInitialSession();
     if (activeSession) {
-      auditLogService.logAction({
+      await auditLogService.logAction({
         action: AUDIT_ACTIONS.LOGOUT,
         actorUid: activeSession.uid,
         actorName: activeSession.displayName,

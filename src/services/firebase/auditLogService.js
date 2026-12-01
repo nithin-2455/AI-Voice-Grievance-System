@@ -15,7 +15,7 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from './firebaseConfig.js';
+import { auth, db, isFirebaseConfigured } from './firebaseConfig.js';
 import { USER_ROLES, AUDIT_ACTIONS } from '../../models/schema.js';
 
 const LOCAL_AUDIT_KEY = 'civicpulse_audit_logs';
@@ -77,6 +77,8 @@ export const auditLogService = {
 
     const auditLogId = `LOG-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
 
+    const hasAuthenticatedUser = Boolean(auth?.currentUser);
+
     let isDemo = false;
     try {
       if (typeof localStorage !== 'undefined') {
@@ -86,6 +88,17 @@ export const auditLogService = {
         }
       }
     } catch {}
+
+    if (hasAuthenticatedUser && typeof auth.currentUser.getIdTokenResult === 'function') {
+      try {
+        const tokenResult = await auth.currentUser.getIdTokenResult();
+        if (tokenResult && tokenResult.claims && typeof tokenResult.claims.isDemo === 'boolean') {
+          isDemo = tokenResult.claims.isDemo === true;
+        }
+      } catch (tokenErr) {
+        console.warn('AuditLogService: Could not read ID token claims, using session fallback:', tokenErr.message);
+      }
+    }
 
     const record = {
       id: auditLogId,
@@ -105,8 +118,8 @@ export const auditLogService = {
       metadata: metadata || {},
     };
 
-    // 1. Write to Firestore if configured
-    if (isFirebaseConfigured() && db) {
+    // 1. Write to Firestore only when Firebase is configured and a user is authenticated
+    if (isFirebaseConfigured() && db && hasAuthenticatedUser) {
       try {
         const docRef = doc(db, 'audit_logs', auditLogId);
         await setDoc(docRef, record);

@@ -335,10 +335,10 @@ export const anomalyDetectionService = {
       // Safely parse grievance creation date without inventing dates for missing/invalid records.
       const parsedDate = parseValidDate(g.createdAt);
 
-      // Skip records with missing or invalid dates.
+      // Skip records with explicitly invalid dates.
       if (!parsedDate) {
         console.warn(
-          '[Anomaly Detection] Skipping grievance with missing or invalid createdAt:',
+          '[Anomaly Detection] Skipping grievance with invalid createdAt:',
           g.id || g.complaintId || 'Unknown ID'
         );
         return;
