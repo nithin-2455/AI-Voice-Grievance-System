@@ -150,6 +150,37 @@ describe('Fixes Verification Suite: Officer Inbox, Duplicate Aggregation, Hotspo
       assert.equal(win.status, 'UNREVIEWED');
     });
 
+    test('aggregateGrievancesToWindows handles Date, Firestore Timestamp, serialized Timestamp, and skips missing/invalid dates without inventing dates', async () => {
+      const { anomalyDetectionService } = await import('../src/services/ai/anomalyDetectionService.js');
+
+      const mixedComplaints = [
+        // 1. JS Date object
+        { id: 'D-1', createdAt: new Date('2026-11-10T08:00:00.000Z'), departmentId: 'roads', district: 'Salem', village: 'Attur' },
+        // 2. Firestore Timestamp with toDate()
+        { id: 'D-2', createdAt: { toDate: () => new Date('2026-11-10T09:00:00.000Z') }, departmentId: 'roads', district: 'Salem', village: 'Attur' },
+        // 3. Serialized Firestore Timestamp ({ seconds, nanoseconds })
+        { id: 'D-3', createdAt: { seconds: Math.floor(Date.parse('2026-11-10T10:00:00.000Z') / 1000), nanoseconds: 0 }, departmentId: 'roads', district: 'Salem', village: 'Attur' },
+        // 4. Serialized Firestore Timestamp ({ _seconds, _nanoseconds })
+        { id: 'D-4', createdAt: { _seconds: Math.floor(Date.parse('2026-11-10T11:00:00.000Z') / 1000), _nanoseconds: 500000000 }, departmentId: 'roads', district: 'Salem', village: 'Attur' },
+        // 5. Missing / null / invalid dates (must be skipped without crashing or inventing today's date)
+        { id: 'BAD-1', createdAt: null, departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-2', departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-3', createdAt: 'not-a-valid-date', departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-4', createdAt: new Date('invalid'), departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-5', createdAt: { toDate: () => { throw new Error('corrupt timestamp'); } }, departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-6', createdAt: { seconds: 'NaN' }, departmentId: 'water', district: 'Erode' },
+        { id: 'BAD-7', createdAt: true, departmentId: 'water', district: 'Erode' },
+        // 6. Valid createdAt with invalid resolutionSlaDue
+        { id: 'D-5', createdAt: '2026-11-10T12:00:00.000Z', resolutionSlaDue: 'invalid-due-date', departmentId: 'roads', district: 'Salem', village: 'Attur' },
+      ];
+
+      const windows = anomalyDetectionService.aggregateGrievancesToWindows(mixedComplaints);
+      assert.equal(windows.length, 1);
+      assert.equal(windows[0].date, '2026-11-10');
+      assert.equal(windows[0].raw_report_count, 5);
+      assert.equal(windows[0].high_sla_risk_count, 0);
+    });
+
     test('analyzeAnomaliesBatch executes fallback safely when ML service is offline', async () => {
       const { anomalyDetectionService } = await import('../src/services/ai/anomalyDetectionService.js');
 
