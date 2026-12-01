@@ -306,14 +306,14 @@ test('4. Source files audit: Controlled select components avoid null values and 
     'CitizenComplaintReview.jsx village select must use value={fields.village || \'\'}'
   );
 
-  // Verify ConversationalVoiceAssistant.jsx selects
+  // Verify ConversationalVoiceAssistant.jsx uses searchable district & village button lists
   assert.ok(
-    voiceCode.includes('value={draft.district || \'\'}'),
-    'ConversationalVoiceAssistant.jsx district select must use value={draft.district || \'\'}'
+    voiceCode.includes('filteredDistricts.map') && voiceCode.includes("handleSelectOption('district', d)"),
+    'ConversationalVoiceAssistant.jsx must render searchable district option buttons'
   );
   assert.ok(
-    voiceCode.includes('value={draft.village || \'\'}'),
-    'ConversationalVoiceAssistant.jsx village select must use value={draft.village || \'\'}'
+    voiceCode.includes('filteredVillages') && voiceCode.includes("handleSelectOption('village', v)"),
+    'ConversationalVoiceAssistant.jsx must render searchable village option buttons'
   );
 });
 

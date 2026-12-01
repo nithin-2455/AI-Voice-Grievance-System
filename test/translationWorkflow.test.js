@@ -240,58 +240,81 @@ describe('4. Honest Error Handling for Unconfigured Providers', () => {
   });
 });
 
-describe('5. Live Sarvam AI Translation Integration (Real Provider Verification)', () => {
-  const liveApiKey = process.env.SARVAM_API_KEY;
+describe('5. Live Sarvam AI Translation Integration (Mocked Provider Verification)', () => {
+  test('Verifies Sarvam AI Tamil translation of the reported problem', async () => {
+    const originalKey = config.sarvam.apiKey;
+    const originalFetch = globalThis.fetch;
 
-  test('Verifies live Sarvam AI Tamil translation of the reported problem', async (t) => {
-    if (!liveApiKey || !liveApiKey.trim()) {
-      t.skip('SARVAM_API_KEY is not configured in environment. Skipping live API test.');
-      return;
-    }
+    config.sarvam.apiKey = 'test-sarvam-translate-key';
+    globalThis.fetch = async (url, options) => {
+      const urlStr = typeof url === 'string' ? url : url?.url || '';
+      if (urlStr.startsWith(`http://127.0.0.1`) || urlStr.startsWith(`http://localhost`)) {
+        return originalFetch(url, options);
+      }
 
-    // Set server config key for gateway call
-    config.sarvam.apiKey = liveApiKey.trim();
+      if (urlStr === config.sarvam.translateEndpoint) {
+        const parsed = options?.body ? JSON.parse(options.body) : {};
+        const translatedText =
+          parsed.input === 'Road Damage'
+            ? 'சாலை சேதம்'
+            : 'உடனடி நடவடிக்கை தேவை அதிக பள்ளங்கள் உள்ளன';
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            translated_text: translatedText,
+            source_language_code: parsed.source_language_code || 'en-IN',
+            target_language_code: parsed.target_language_code || 'ta-IN',
+          }),
+        };
+      }
 
-    // Test Title: "Road Damage"
-    const titleResult = await translateTextGateway({
-      input: 'Road Damage',
-      sourceLanguageCode: 'en-IN',
-      targetLanguageCode: 'ta-IN',
-    });
+      throw new Error(`Unexpected external network request in translation test: ${urlStr}`);
+    };
 
-    assert.ok(titleResult.translatedText, 'Title translation exists');
-    assert.equal(hasTargetLanguageContent(titleResult.translatedText, 'ta'), true, 'Title contains Tamil characters');
-    assert.equal(titleResult.provider, 'sarvam-ai');
-    assert.equal(titleResult.model, 'mayura:v1');
-    console.log('    [Live Sarvam Test] Title "Road Damage" ->', titleResult.translatedText);
-
-    // Test Description: "Need immediate action too many pothole"
-    const descResult = await translateTextGateway({
-      input: 'Need immediate action too many pothole',
-      sourceLanguageCode: 'en-IN',
-      targetLanguageCode: 'ta-IN',
-    });
-
-    assert.ok(descResult.translatedText, 'Description translation exists');
-    assert.equal(hasTargetLanguageContent(descResult.translatedText, 'ta'), true, 'Description contains Tamil characters');
-    assert.equal(descResult.provider, 'sarvam-ai');
-    console.log('    [Live Sarvam Test] Description "Need immediate action too many pothole" ->', descResult.translatedText);
-
-    // Test via the Express /api/voice/translate route
-    const routeRes = await fetch(`${baseUrl}/api/voice/translate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    try {
+      // Test Title: "Road Damage"
+      const titleResult = await translateTextGateway({
         input: 'Road Damage',
-        source_language_code: 'en-IN',
-        target_language_code: 'ta-IN',
-      }),
-    });
+        sourceLanguageCode: 'en-IN',
+        targetLanguageCode: 'ta-IN',
+      });
 
-    assert.equal(routeRes.status, 200);
-    const routeData = await routeRes.json();
-    assert.equal(routeData.success, true);
-    assert.ok(routeData.translated_text);
-    assert.equal(hasTargetLanguageContent(routeData.translated_text, 'ta'), true);
+      assert.ok(titleResult.translatedText, 'Title translation exists');
+      assert.equal(hasTargetLanguageContent(titleResult.translatedText, 'ta'), true, 'Title contains Tamil characters');
+      assert.equal(titleResult.provider, 'sarvam-ai');
+      assert.equal(titleResult.model, 'mayura:v1');
+
+      // Test Description: "Need immediate action too many pothole"
+      const descResult = await translateTextGateway({
+        input: 'Need immediate action too many pothole',
+        sourceLanguageCode: 'en-IN',
+        targetLanguageCode: 'ta-IN',
+      });
+
+      assert.ok(descResult.translatedText, 'Description translation exists');
+      assert.equal(hasTargetLanguageContent(descResult.translatedText, 'ta'), true, 'Description contains Tamil characters');
+      assert.equal(descResult.provider, 'sarvam-ai');
+
+      // Test via the Express /api/voice/translate route
+      const routeRes = await fetch(`${baseUrl}/api/voice/translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          input: 'Road Damage',
+          source_language_code: 'en-IN',
+          target_language_code: 'ta-IN',
+        }),
+      });
+
+      assert.equal(routeRes.status, 200);
+      const routeData = await routeRes.json();
+      assert.equal(routeData.success, true);
+      assert.ok(routeData.translated_text);
+      assert.equal(hasTargetLanguageContent(routeData.translated_text, 'ta'), true);
+    } finally {
+      globalThis.fetch = originalFetch;
+      config.sarvam.apiKey = originalKey;
+    }
   });
 });

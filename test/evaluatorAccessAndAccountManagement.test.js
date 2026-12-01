@@ -45,13 +45,13 @@ describe('1. Homepage & AuthModal Evaluator Access UX', () => {
     const navbarSrc = readProjectFile('src/components/common/Navbar.jsx');
     const landingSrc = readProjectFile('src/pages/public/LandingPage.jsx');
 
-    assert.match(navbarSrc, /Evaluator \/ Dept Login/);
+    assert.match(navbarSrc, /Officer \/ Admin/);
     assert.match(navbarSrc, /Sign In/);
     assert.match(navbarSrc, /Register/);
 
     assert.match(landingSrc, /\/assets\/nagarmitra-hero\.png/);
     assert.match(landingSrc, /id="demo-access-bar"/);
-    assert.match(landingSrc, /Evaluator \/ Dept Login/);
+    assert.match(landingSrc, /Officer \/ Admin Login/);
     assert.match(landingSrc, /Civic Service Categories/);
     assert.match(landingSrc, /How NagarMitra AI Works/);
 
