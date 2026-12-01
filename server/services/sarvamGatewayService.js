@@ -376,15 +376,6 @@ export async function synthesizeSpeechGateway({
   speaker = DEFAULT_SPEAKER,
   model = DEFAULT_TTS_MODEL,
 }) {
-  const apiKey = config.sarvam.apiKey;
-  if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
-    throw new VoiceGatewayError(
-      'Voice synthesis service is not configured on the server. Please configure SARVAM_API_KEY.',
-      503,
-      'VOICE_GATEWAY_UNCONFIGURED'
-    );
-  }
-
   if (!text || typeof text !== 'string' || !text.trim()) {
     throw new VoiceGatewayError(
       'No text provided for speech synthesis.',
@@ -399,6 +390,15 @@ export async function synthesizeSpeechGateway({
       `Text length exceeds the maximum limit of ${MAX_TEXT_LENGTH} characters.`,
       400,
       'TEXT_TOO_LONG'
+    );
+  }
+
+  const apiKey = config.sarvam.apiKey;
+  if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
+    throw new VoiceGatewayError(
+      'Voice synthesis service is not configured on the server. Please configure SARVAM_API_KEY.',
+      503,
+      'VOICE_GATEWAY_UNCONFIGURED'
     );
   }
 

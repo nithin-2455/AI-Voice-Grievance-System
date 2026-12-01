@@ -254,6 +254,9 @@ test('5. Gateway Speech Synthesis Validation & Upstream Fault Handling', async (
   });
 
   await t.test('Masks upstream 401/403 errors as 502 UPSTREAM_AUTH_FAILED without leaking keys', async () => {
+    const { config } = await import('../server/config/config.js');
+    const originalKey = config.sarvam.apiKey;
+    config.sarvam.apiKey = 'sk-secret-123';
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => ({
       ok: false,
@@ -267,7 +270,6 @@ test('5. Gateway Speech Synthesis Validation & Upstream Fault Handling', async (
           await sarvamGatewayService.synthesizeSpeechGateway({
             text: 'Unique uncached error test text',
             languageCode: 'en-IN',
-            apiKey: 'sk-secret-123',
           });
         },
         (err) => {
@@ -279,11 +281,15 @@ test('5. Gateway Speech Synthesis Validation & Upstream Fault Handling', async (
       );
     } finally {
       globalThis.fetch = originalFetch;
+      config.sarvam.apiKey = originalKey;
     }
   });
 });
 
 test('6. Performance Measurement & Latency Benchmarks', async (t) => {
+  const { config } = await import('../server/config/config.js');
+  const originalKey = config.sarvam.apiKey;
+  config.sarvam.apiKey = 'test-benchmark-key';
   const originalFetch = globalThis.fetch;
   const mockNetworkDelayMs = 80; // Simulated network roundtrip for upstream synthesis
 
@@ -312,7 +318,6 @@ test('6. Performance Measurement & Latency Benchmarks', async (t) => {
       text: greetingPrompt,
       languageCode: lang,
       speaker,
-      apiKey: 'test-benchmark-key',
     });
     const coldDuration = performance.now() - startCold;
 
@@ -325,7 +330,6 @@ test('6. Performance Measurement & Latency Benchmarks', async (t) => {
       text: greetingPrompt,
       languageCode: lang,
       speaker,
-      apiKey: 'test-benchmark-key',
     });
     const serverHitDuration = performance.now() - startServerHit;
 
@@ -352,6 +356,7 @@ test('6. Performance Measurement & Latency Benchmarks', async (t) => {
     assert.ok(latencyReduction > 80, `Latency reduction (${latencyReduction.toFixed(1)}%) should exceed 80%`);
   } finally {
     globalThis.fetch = originalFetch;
+    config.sarvam.apiKey = originalKey;
     sarvamGatewayService.clearTtsCache();
     clearClientAudioCache();
   }
